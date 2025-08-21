@@ -1,0 +1,76 @@
+// TrashPanel.jsx
+import { useState, useMemo, useEffect } from "react";
+
+export default function TrashPanel({
+  isOpen, // e.g. whether the drawer/panel is open
+  trashedItems = [], // array of items in trash
+  onRestore, // (id) => void
+  onDeleteForever // (ids) => void
+}) {
+  // ✅ 1) All hooks at top level, always called in same order
+  const [query, setQuery] = useState("");
+
+  // ✅ 2) Memo is still called even if panel is closed or list is empty
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return trashedItems;
+    return trashedItems.filter((it) =>
+      String(it.text ?? it.title ?? "")
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [trashedItems, query]);
+
+  // Optional example effect — still safe because it always runs in the same slot
+  useEffect(() => {
+    // e.g., analytics or focusing a search box when opening
+    // do nothing if closed; effect still occupies the same hook index
+  }, [isOpen]);
+
+  // ✅ 3) Do NOT early-return before hooks; do it after they’re declared
+  if (!isOpen) return null;
+
+  const hasItems = filtered.length > 0;
+
+  return (
+    <aside className="trash-panel">
+      <header>
+        <h3>Trash</h3>
+        <input
+          placeholder="Search trash…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {hasItems && (
+          <button
+            type="button"
+            onClick={() => onDeleteForever(filtered.map((it) => it.id))}>
+            Empty Trash
+          </button>
+        )}
+      </header>
+
+      {!hasItems ? (
+        <p className="muted">Nothing in Trash.</p>
+      ) : (
+        <ul className="trash-list">
+          {filtered.map((item) => (
+            <li key={item.id} className="trash-row">
+              <span className="trash-text">{item.text ?? item.title}</span>
+              <div className="trash-actions">
+                <button type="button" onClick={() => onRestore(item.id)}>
+                  Restore
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDeleteForever([item.id])}>
+                  Delete forever
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
+  );
+}
