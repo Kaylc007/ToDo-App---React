@@ -12,6 +12,12 @@ import { useUndo } from "../undo/useUndo";
 export default function UndoToast() {
   const { visible, canUndo, lastLabel, undoLast, hide } = useUndo();
   if (!visible || !canUndo) return null;
+  // Determine if this is a move action (contains "moved to")
+  const isMoveAction = lastLabel && lastLabel.includes("moved to");
+
+  const message = isMoveAction
+    ? lastLabel
+    : `${lastLabel || "Action"} deleted.`;
 
   return (
     <div
@@ -19,7 +25,7 @@ export default function UndoToast() {
       role="status"
       aria-live="polite"
       aria-atomic="true">
-      <span className="undo-msg">{lastLabel || "Action"} deleted.</span>
+      <span className="undo-msg">{message}</span>
 
       <button
         type="button"

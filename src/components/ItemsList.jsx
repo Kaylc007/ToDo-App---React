@@ -24,9 +24,15 @@ export default function ItemsList({
   onEditDateChange,
   onSave,
   onDelete,
+  onMove,
+  onMoveDropdownToggle,
+  onMoveItem,
+  openMoveDropdown,
   toggleDueDate,
   changeDueDate,
-  theme
+  theme,
+  lists,
+  currentListId
 }) {
   // Helper to render the list (reduces duplication between DnD and non-DnD branches)
   const renderList = () => (
@@ -35,7 +41,7 @@ export default function ItemsList({
         const baseIndex = baseIndexFromVisible(vIndex);
         return (
           <SortableTodoItem
-            key={item.id ?? vIndex} // fallback helps dev, real app should ensure stable id
+            key={item.id ?? vIndex}
             item={item}
             index={baseIndex}
             isEditing={editState.index === baseIndex}
@@ -46,12 +52,17 @@ export default function ItemsList({
             onDateChange={onEditDateChange}
             onSave={onSave}
             onDelete={onDelete}
+            onMove={onMove}
             toggleDueDate={toggleDueDate}
-            // VIEW mode date change expects (index, value); convert from visible -> base
             changeDueDate={(_, val) => changeDueDate(baseIndex, val)}
             isFirst={baseIndex === 0}
             isLast={baseIndex === items.length - 1}
             theme={theme}
+            lists={lists}
+            currentListId={currentListId}
+            onMoveDropdownToggle={onMoveDropdownToggle}
+            onMoveItem={onMoveItem}
+            openMoveDropdown={openMoveDropdown}
           />
         );
       })}

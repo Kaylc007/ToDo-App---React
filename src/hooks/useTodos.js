@@ -260,6 +260,47 @@ export default function useTodos(session, currentListId) {
     }
   }
 
+  // Move an item to a different list
+  async function moveItem(index, targetListId) {
+    const it = items[index];
+    if (!it || !session?.user?.id || !targetListId) return;
+
+    // Get the next position in the target list
+    const { data: targetListItems, error: fetchError } = await supabase
+      .from("todos")
+      .select("position")
+      .eq("user_id", session.user.id)
+      .eq("list_id", targetListId)
+      .is("deleted_at", null)
+      .order("position", { ascending: false })
+      .limit(1);
+
+    if (fetchError) {
+      console.error("[useTodos] moveItem fetch error:", fetchError);
+      return;
+    }
+
+    const nextPosition =
+      targetListItems.length > 0 ? targetListItems[0].position + 1 : 0;
+    // Update the item's list_id and position
+    const { error } = await supabase
+      .from("todos")
+      .update({
+        list_id: targetListId,
+        position: nextPosition
+      })
+      .eq("id", it.id)
+      .eq("user_id", session.user.id);
+
+    if (error) {
+      console.error("[useTodos] moveItem error:", error);
+      return;
+    }
+
+    // Remove from current list's local state
+    setItems((prev) => prev.filter((_, i) => i !== index));
+  }
+
   return {
     // data
     items,
@@ -274,6 +315,8 @@ export default function useTodos(session, currentListId) {
     onEditDateChange,
     saveItem,
     deleteItem,
+    // move functionality
+    moveItem,
     // due-date helpers
     toggleDueDate,
     changeDueDate,
@@ -282,7 +325,7 @@ export default function useTodos(session, currentListId) {
     sortByDueDate,
     // refresh for “All”
     refreshItems,
-    // optional restore for Undo
+    // restore for Undo
     restoreItem
   };
 }

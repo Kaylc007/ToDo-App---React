@@ -1,9 +1,5 @@
 // TodoItem.jsx
-// Purpose: Render a single todo row (view/edit modes) with text, due date, actions,
-//          and an optional drag handle (provided by the sortable wrapper).
-// Why: Keeps item UI concerns isolated; parent owns data + handlers via props.
-
-import React from "react";
+import React, { useRef, useEffect } from "react";
 
 export default function TodoItem({
   item,
@@ -11,17 +7,52 @@ export default function TodoItem({
   isEditing,
   editedText,
   editedDueDate,
-  onEdit, // enter edit mode for this index
-  onChange, // edit input change (text)
-  onDateChange, // edit input change (date) — expects event-like { target: { value } }
-  onSave, // persist changes for this index
-  onDelete, // soft-delete this index
-  toggleDueDate, // VIEW mode: toggle presence of a due date
-  changeDueDate, // VIEW mode: update date (index, value)
-  dragHandle // { attributes, listeners } from dnd-kit (optional)
+  onEdit,
+  onChange,
+  onDateChange,
+  onSave,
+  onDelete,
+  onMoveDropdownToggle,
+  onMoveItem,
+  openMoveDropdown,
+  dragHandle,
+  lists,
+  currentListId,
+  toggleDueDate,
+  changeDueDate
 }) {
-  // Disable "Save" if text is blank to avoid empty items
   const canSave = isEditing ? Boolean(editedText?.trim()) : true;
+
+  const moveDropdownRef = useRef(null);
+  const moveButtonRef = useRef(null);
+  const isDropdownOpen = openMoveDropdown === item.id;
+
+  // Close when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (
+        isDropdownOpen &&
+        moveDropdownRef.current &&
+        !moveDropdownRef.current.contains(event.target) &&
+        moveButtonRef.current &&
+        !moveButtonRef.current.contains(event.target)
+      ) {
+        onMoveDropdownToggle(null); // close via parent
+      }
+    }
+    if (isDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("touchstart", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
+  }, [isDropdownOpen, onMoveDropdownToggle]);
+
+  const handleMoveItem = (targetListId) => onMoveItem(index, targetListId);
+  const toggleDropdown = () =>
+    onMoveDropdownToggle(isDropdownOpen ? null : item.id);
 
   return (
     <div className="todo-item">
@@ -42,7 +73,6 @@ export default function TodoItem({
 
         {/* Row 1: date + drag handle (right) */}
         <div className="todo-right">
-          {/* EDIT mode: show date picker only when due date exists */}
           {isEditing ? (
             editedDueDate ? (
               <input
@@ -54,7 +84,6 @@ export default function TodoItem({
               />
             ) : null
           ) : (
-            // VIEW mode: inline date change if a due date exists
             item.dueDate && (
               <input
                 type="date"
@@ -66,7 +95,6 @@ export default function TodoItem({
             )
           )}
 
-          {/* Drag handle (only rendered when wrapper provides it) */}
           {dragHandle && (
             <button
               type="button"
@@ -112,12 +140,39 @@ export default function TodoItem({
                 onClick={() => onDelete(index)}>
                 <span>Delete</span>
               </button>
+
+              {lists && lists.length > 1 && (
+                <div className="move-dropdown">
+                  <button
+                    ref={moveButtonRef}
+                    type="button"
+                    className="edit btn"
+                    onClick={toggleDropdown}
+                    title="Move to different list">
+                    <span>Move</span>
+                  </button>
+                  {isDropdownOpen && (
+                    <div ref={moveDropdownRef} className="move-options">
+                      {lists
+                        .filter((list) => list.id !== currentListId)
+                        .map((list) => (
+                          <button
+                            key={list.id}
+                            type="button"
+                            className="move-option"
+                            onClick={() => handleMoveItem(list.id)}>
+                            {list.name}
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>
 
-        {/* Row 2: due-date checkbox (right)
-           Why: A quick toggle for users who don’t want to open the date picker yet. */}
+        {/* Row 2: due-date checkbox (right) */}
         <div className="due-date-section">
           {isEditing ? (
             <label className="inline-label">
@@ -125,7 +180,6 @@ export default function TodoItem({
                 type="checkbox"
                 checked={!!editedDueDate}
                 onChange={(e) => {
-                  // In edit mode, synthesize an event-like object for onDateChange
                   const value = e.target.checked
                     ? new Date().toISOString().slice(0, 10)
                     : "";

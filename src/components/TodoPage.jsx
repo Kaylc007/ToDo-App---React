@@ -54,11 +54,9 @@ export default function TodoPage(props) {
     inputText,
     onChange,
     onAdd,
-
     /* Items */
     items,
     itemsLoading,
-
     /* Edit flows */
     editState,
     onEdit,
@@ -66,14 +64,12 @@ export default function TodoPage(props) {
     onEditDateChange,
     onSave,
     onDelete,
-
     /* Item utils */
     toggleDueDate,
     changeDueDate,
-
+    onMove,
     /* Reorder handler (parent owns persistence) */
     onReorderItems,
-
     /* Lists */
     lists,
     currentListId,
@@ -82,20 +78,16 @@ export default function TodoPage(props) {
     onRenameList,
     onDeleteList,
     listsLoading,
-
     /* Sorting / refresh (server sync) */
     onSortByDueDate,
     onRefreshItems,
     onRefreshLists,
-
     /* Auth / Top bar */
     userEmail,
     onSignOut,
-
     /* Theme */
     theme,
     onThemeChange,
-
     /* Session (passed through only where needed) */
     session
   } = props;
@@ -128,6 +120,20 @@ export default function TodoPage(props) {
     const found = lists.find((l) => l.id === currentListId);
     return found?.name ?? "To-Do List";
   }, [lists, currentListId]);
+
+  /* ------------ Move dropdown state ------------
+     Track which item's move dropdown is open */
+  const [openMoveDropdown, setOpenMoveDropdown] = useState(null); // null = closed, itemId = open for that item
+
+  const handleMoveDropdownToggle = (itemId) => {
+    setOpenMoveDropdown(openMoveDropdown === itemId ? null : itemId);
+  };
+
+  // function to handle moving items
+  const handleMoveItem = (index, targetListId) => {
+    onMove(index, targetListId);
+    setOpenMoveDropdown(null); // Close dropdown after move
+  };
 
   /* ------------ Anchor refs ------------
      These anchor elements help (1) position menus/panels and
@@ -378,9 +384,15 @@ export default function TodoPage(props) {
               onEditDateChange={onEditDateChange}
               onSave={onSave}
               onDelete={onDelete}
+              onMove={onMove}
+              onMoveDropdownToggle={handleMoveDropdownToggle}
+              onMoveItem={handleMoveItem}
+              openMoveDropdown={openMoveDropdown}
               toggleDueDate={toggleDueDate}
               changeDueDate={changeDueDate}
               theme={theme}
+              lists={lists}
+              currentListId={currentListId}
             />
           )}
         </div>

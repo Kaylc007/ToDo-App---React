@@ -1,10 +1,6 @@
 // TitleSwitcher.jsx
 // Purpose: Display the current list name and provide a dropdown (listbox) to switch lists.
 // Why: Centralizes list selection UI; parent owns state so outside-click logic can close menus.
-//
-// A11y notes:
-// - The <h1> acts as a button to open the listbox; it has proper ARIA attributes.
-// - The menu uses role="listbox" with options as role="option".
 
 import React from "react";
 

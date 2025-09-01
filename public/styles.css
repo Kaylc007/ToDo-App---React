@@ -430,6 +430,58 @@ li {
 .inline-label { display: inline-flex; align-items: center; gap: .4rem; }
 
 /* ============================================================
+   MOVE DROPDOWN STYLES
+   ============================================================ */
+
+.move-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.move-options {
+  display: block; 
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  z-index: 10;
+  min-width: 120px;
+}
+
+
+.move-option {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: background-color 0.15s;
+}
+
+.move-option:hover {
+  background-color: var(--accent);
+}
+
+.move-option:first-child {
+  border-radius: 6px 6px 0 0;
+}
+
+.move-option:last-child {
+  border-radius: 0 0 6px 6px;
+}
+.move-option:not(:last-child) {
+  border-bottom: 1px solid var(--accent);
+}
+
+/* ============================================================
    DATE INPUT
    ============================================================ */
 
@@ -641,8 +693,5 @@ input[type="checkbox"] {
   margin: 0.25rem 0 0.5rem;
 }
 
-/* Optional: center the word “Trash” in the top-bar button
-.btn.edit span .icon,
-.btn.edit.has-icon span .icon {
-  display: none; /* in case any leftover icon markup remains}*/
+
 

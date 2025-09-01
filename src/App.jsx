@@ -65,7 +65,8 @@ function AppInner() {
     changeDueDate, // Update due date
     setItems, // Directly reorder items
     sortByDueDate, // Sort items by due date
-    refreshItems // Reload items from DB
+    refreshItems, // Reload items from DB
+    moveItem // Move item to different list
   } = useTodos(session, currentListId);
 
   /* ---------- Undo hook ---------- */
@@ -130,6 +131,34 @@ function AppInner() {
     if (id === currentListId) setItems([]); // Clear items if active list deleted
   }
 
+  /* ---------- Move item to different list ---------- */
+  async function handleMoveItem(index, targetListId) {
+    const it = items[index];
+    if (!it) return;
+
+    // Get the target list name for toast messages
+    const targetList = lists.find((list) => list.id === targetListId);
+    const targetListName = targetList?.name || "another list";
+
+    // Push undo action BEFORE moving
+    pushUndo({
+      label: `"${it.text}" moved to "${targetListName}"`,
+      restore: async () => {
+        // Move back to original list
+        await supabase
+          .from("todos")
+          .update({
+            list_id: currentListId,
+            position: it.position
+          })
+          .eq("id", it.id);
+        await refreshItems();
+      }
+    });
+
+    await moveItem(index, targetListId);
+  }
+
   /* ---------- Sign out + reset hooks ---------- */
   function safeSignOut() {
     signOut();
@@ -167,6 +196,7 @@ function AppInner() {
         onDelete={handleDeleteItem}
         toggleDueDate={toggleDueDate}
         changeDueDate={changeDueDate}
+        onMove={handleMoveItem}
         /* Sorting + Refresh */
         onReorderItems={setItems}
         onSortByDueDate={sortByDueDate}
